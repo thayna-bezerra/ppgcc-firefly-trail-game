@@ -18,6 +18,7 @@
 #include "Entity.hpp"
 #include "GameVisualizer.hpp"
 #include "CollisionManager.hpp"
+#include "Fireflies.hpp"
 
 static const float COLLISION_HALF_EXTENT = 0.45f;
 
@@ -25,15 +26,19 @@ NPC       Player;
 TileMap   map;
 GameVisualizer view (&map);
 CollisionManager collisionManager;
+Fireflies fireflies;
+
+static const unsigned FIREFLY_SEED = 2026;
 
 //--------------------------------------------------------------
 
 void UpdateInsideGameLoop (float deltaTime, sf::Event event) {
-   (void) deltaTime;
    (void) event;
 
    Player.body.position.x = view.m_centerX;
    Player.body.position.y = view.m_centerY;
+
+   fireflies.update (deltaTime);
 
 }
 
@@ -53,6 +58,15 @@ int main () {
     Player.collision.halfExtents = Vector2D (COLLISION_HALF_EXTENT, COLLISION_HALF_EXTENT);
     collisionManager.add (&Player);
     view.registerNPC (&Player);
+
+    if (!fireflies.init (map, {{3, 4}, {12, 4}}, FIREFLY_SEED)) {
+        std::cerr << "Erro: nao ha tiles livres suficientes para os vagalumes" << std::endl;
+        return 1;
+    }
+    for (Firefly& f : fireflies.items) {
+        collisionManager.add (&f.npc);
+        view.registerNPC (&f.npc);
+    }
 
     view.setUpdateFunction  (UpdateInsideGameLoop);
     view.setBackgroundColor (200, 255, 200);
