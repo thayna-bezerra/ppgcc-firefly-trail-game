@@ -34,6 +34,7 @@ public:
 
     int m_lives{3};
     int m_points{0};
+    std::string m_missionLine;
 
     [[nodiscard]] std::string scoreboardText() const;
 
@@ -66,6 +67,7 @@ private:
 
     sf::Font m_font;
     sf::Text m_scoreText;
+    sf::Text m_missionText;
 
     sf::Color m_backgroundColor{sf::Color::White};
     sf::Color m_wallColor{139, 69, 19};

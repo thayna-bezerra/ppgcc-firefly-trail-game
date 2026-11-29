@@ -49,6 +49,13 @@ bool GameVisualizer::init(unsigned widthPixels, unsigned heightPixels)
     m_scoreText.setOutlineThickness(2.0f);
     m_scoreText.setPosition(20.0f, 14.0f);
 
+    m_missionText.setFont(m_font);
+    m_missionText.setCharacterSize(22);
+    m_missionText.setFillColor(sf::Color::White);
+    m_missionText.setOutlineColor(sf::Color::Black);
+    m_missionText.setOutlineThickness(2.0f);
+    m_missionText.setPosition(20.0f, 52.0f);
+
     m_window.create(sf::VideoMode(widthPixels, heightPixels), "Firefly Trail");
     if (!m_window.isOpen())
         return false;
@@ -187,6 +194,8 @@ void GameVisualizer::render()
     m_window.setView(m_window.getDefaultView());
     m_scoreText.setString(scoreboardText());
     m_window.draw(m_scoreText);
+    m_missionText.setString(sf::String::fromUtf8(m_missionLine.begin(), m_missionLine.end()));
+    m_window.draw(m_missionText);
     m_window.setView(m_view);
 
     m_window.display();

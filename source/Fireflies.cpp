@@ -28,9 +28,10 @@ Vector2D worldToTile(const Vector2D& world)
 }
 
 // --------------------------------------------------
-// cerebro- se esta triste, vai ate o irmao senao fica parado
+// cerebro- se esta seguindo, segue a fila, senao se esta triste, vai ate o irmao senao fica parado
 Fireflies::Fireflies()
     : m_brain(Selector(
+          Sequence(Condition("Following"), Action("FollowQueue")),
           Sequence(Condition("Sad"), Action("GoToSibling")),
           Action("Stay")))
 {
@@ -95,7 +96,7 @@ bool Fireflies::init(const TileMap& map, const std::vector<std::pair<int, int>>&
 }
 
 // --------------------------------------------------
-void Fireflies::update(float deltaTime)
+void Fireflies::update(float deltaTime, const Vector2D& playerPos)
 {
     if (m_map == nullptr || deltaTime <= 0.0f)
         return;
@@ -107,11 +108,19 @@ void Fireflies::update(float deltaTime)
     {
         m_thinkClock -= THINK_PERIOD;
         for (std::size_t i = 0; i < items.size(); ++i)
-            think(i);
+        {
+            if (items[i].state != FireflyState::Delivered)
+                think(i);
+        }
     }
 
     for (std::size_t i = 0; i < items.size(); ++i)
-        walk(i, dt);
+    {
+        if (items[i].state == FireflyState::Following)
+            follow(i, dt, playerPos);
+        else if (items[i].state == FireflyState::Free)
+            walk(i, dt);
+    }
 }
 
 // --------------------------------------------------
@@ -123,7 +132,7 @@ int Fireflies::nearestSibling(std::size_t i) const
 
     for (std::size_t j = 0; j < items.size(); ++j)
     {
-        if (j == i || items[j].color != items[i].color)
+        if (j == i || items[j].state != FireflyState::Free || items[j].color != items[i].color)
             continue;
 
         const float d = (items[j].npc.body.position - items[i].npc.body.position).length();
@@ -144,8 +153,9 @@ void Fireflies::think(std::size_t i)
     Firefly& f = items[i];
 
     //  triste ate que haja irmao a até 3 tiles distancia em linha reta
-    const int nearest = nearestSibling(i);
-    f.sad = true;
+    const bool following = f.state == FireflyState::Following;
+    const int nearest = following ? -1 : nearestSibling(i);
+    f.sad = !following;
     if (nearest >= 0)
     {
         const float d = (items[nearest].npc.body.position - f.npc.body.position).length();
@@ -154,11 +164,14 @@ void Fireflies::think(std::size_t i)
 
     // mantem o alvo enquanto anda, senao procura o irmao mais proximo
     const bool isMoving = f.next < f.path.size(); 
-    const int sibling = (isMoving && f.target >= 0) ? f.target : nearest; 
+    const int sibling = (isMoving && f.target >= 0 && items[f.target].state == FireflyState::Free) ? f.target : nearest; 
 
 
-    const BTContext context{{"Sad", f.sad ? 1 : 0}};
+    const BTContext context{{"Following", following ? 1 : 0}, {"Sad", f.sad ? 1 : 0}};
     const std::string command = m_brain.tick(context);
+
+    if (command == "FollowQueue")
+        return;
 
     if (command == "GoToSibling" && sibling >= 0)
     {
@@ -243,7 +256,8 @@ bool Fireflies::crowded(std::size_t i, const Vector2D& where) const
 {
     for (std::size_t j = 0; j < items.size(); ++j)
     {
-        if (j != i && (items[j].npc.body.position - where).length() < OVERLAP_DIST)
+        if (j != i && items[j].state != FireflyState::Delivered &&
+            (items[j].npc.body.position - where).length() < OVERLAP_DIST)
             return true;
     }
     return false;
@@ -261,7 +275,8 @@ void Fireflies::onStop(std::size_t i)
     bool mustYield = false;
     for (std::size_t j = 0; j < items.size(); ++j)
     {
-        if (j != i && (items[j].npc.body.position - here).length() < OVERLAP_DIST &&
+        if (j != i && items[j].state != FireflyState::Delivered &&
+            (items[j].npc.body.position - here).length() < OVERLAP_DIST &&
             (items[j].path.empty() || j < i))
             mustYield = true; //cede o lugar para o outro vagalume
     }
@@ -292,4 +307,77 @@ void Fireflies::onStop(std::size_t i)
         ++f.sideSteps;
         return;
     }
+}
+
+// --------------------------------------------------
+// funcao para andar atras do da frente
+void Fireflies::follow(std::size_t i, float deltaTime, const Vector2D& playerPos)
+{
+    Firefly& f = items[i];
+    RigidBody2D& body = f.npc.body;
+
+    const Vector2D leaderPos = (f.leader < 0) ? playerPos : items[f.leader].npc.body.position;
+    const Vector2D delta = leaderPos - body.position;
+
+    // fica parado se perto o bastante
+    if (delta.length() <= FOLLOW_DIST)
+    {
+        body.velocity = Vector2D(0.0f, 0.0f);
+        return;
+    }
+
+    body.velocity = delta.normalized() * FOLLOW_SPEED;
+    body.acceleration = Vector2D(0.0f, 0.0f);
+    body.integrate(deltaTime);
+}
+
+int Fireflies::indexOfId(EntityId id) const
+{
+    for (std::size_t i = 0; i < items.size(); ++i)
+    {
+        if (items[i].npc.id == id)
+            return static_cast<int>(i);
+    }
+    return -1;
+}
+
+// --------------------------------------------------
+// funcao para capturar e o vagalume livre entrar no fim da fila de seguidores
+bool Fireflies::capture(std::size_t i)
+{
+    if (i >= items.size() || items[i].state != FireflyState::Free)
+        return false;
+
+    Firefly& f = items[i];
+    f.state = FireflyState::Following;
+    f.leader = m_queue.empty() ? -1 : m_queue.back();
+    f.path.clear();
+    f.next = 0;
+    f.target = -1;
+    f.sideSteps = 0;
+    f.npc.body.velocity = Vector2D(0.0f, 0.0f);
+
+    m_queue.push_back(static_cast<int>(i));
+    return true;
+}
+
+// --------------------------------------------------
+// funcao para entregar todos os vagalumes e esvaziar a fila
+int Fireflies::deliver()
+{
+    const int count = static_cast<int>(m_queue.size());
+
+    for (int index : m_queue)
+    {
+        items[index].state = FireflyState::Delivered;
+        items[index].npc.active = false;
+    }
+    m_queue.clear();
+
+    return count;
+}
+
+int Fireflies::followerCount() const
+{
+    return static_cast<int>(m_queue.size());
 }
