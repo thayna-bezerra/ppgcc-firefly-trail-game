@@ -20,11 +20,16 @@
 #include "CollisionManager.hpp"
 #include "Fireflies.hpp"
 #include "Missions.hpp"
+#include "Spider.hpp"
 
 static const float COLLISION_HALF_EXTENT = 0.45f;
 static const EntityId LAMP_ID = 101;
 static const int LAMP_COL = 3;
 static const int LAMP_ROW = 14;
+static const EntityId SPIDER_ID = 102;
+static const int SPIDER_COL = 12;
+static const int SPIDER_ROW = 4;
+static const float INVULNERABLE_TIME = 1.0f;
 
 NPC       Player;
 TileMap   map;
@@ -33,6 +38,8 @@ CollisionManager collisionManager;
 Fireflies fireflies;
 NPC       lamp;
 Missions  missions;
+Spider    spider;
+float     invulnerable = 0.0f;
 
 static const unsigned FIREFLY_SEED = 2026;
 
@@ -41,10 +48,21 @@ static const unsigned FIREFLY_SEED = 2026;
 void UpdateInsideGameLoop (float deltaTime, sf::Event event) {
    (void) event;
 
+   if (view.m_lives <= 0) {
+       view.m_missionLine = "DERROTA! Fim de jogo.";
+       return;
+   }
+   if (missions.finished ())
+       return;
+
+   if (invulnerable > 0.0f)
+       invulnerable -= deltaTime;
+
    Player.body.position.x = view.m_centerX;
    Player.body.position.y = view.m_centerY;
 
    fireflies.update (deltaTime, Player.body.position);
+   spider.update (deltaTime, Player.body.position);
 
    for (const CollisionManager::Pair& p : collisionManager.collisions ()) {
        EntityId other;
@@ -58,6 +76,17 @@ void UpdateInsideGameLoop (float deltaTime, sf::Event event) {
            const int n = fireflies.deliver ();
            view.m_points += n;
            missions.delivered (n);
+           continue;
+       }
+
+       //  dano
+       if (other == SPIDER_ID || spider.isBullet (other)) {
+           if (spider.isBullet (other))
+               spider.removeBullet (other);
+           if (invulnerable <= 0.0f) {
+               --view.m_lives;
+               invulnerable = INVULNERABLE_TIME;
+           }
            continue;
        }
 
@@ -91,6 +120,18 @@ int main () {
     lamp.collision.halfExtents = Vector2D (COLLISION_HALF_EXTENT, COLLISION_HALF_EXTENT);
     collisionManager.add (&lamp);
     view.registerNPC (&lamp);
+
+    if (!spider.init (map, SPIDER_COL, SPIDER_ROW)) {
+        std::cerr << "Erro: tile da aranha invalido" << std::endl;
+        return 1;
+    }
+    spider.npc.id = SPIDER_ID;
+    collisionManager.add (&spider.npc);
+    view.registerNPC (&spider.npc);
+    for (NPC& b : spider.bullets) {
+        collisionManager.add (&b);
+        view.registerNPC (&b);
+    }
 
     view.registerNPC (&Player);
 
