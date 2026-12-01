@@ -7,6 +7,7 @@
 
 
 
+#include <cmath>
 #include <iostream>
 
 #include "Global.hpp"
@@ -21,6 +22,7 @@
 #include "Fireflies.hpp"
 #include "Missions.hpp"
 #include "Spider.hpp"
+#include "Wind.hpp"
 
 static const float COLLISION_HALF_EXTENT = 0.45f;
 static const EntityId LAMP_ID = 101;
@@ -30,6 +32,9 @@ static const EntityId SPIDER_ID = 102;
 static const int SPIDER_COL = 12;
 static const int SPIDER_ROW = 4;
 static const float INVULNERABLE_TIME = 1.0f;
+static const EntityId BATTERY_ID = 103;
+static const int BATTERY_COL = 20;
+static const int BATTERY_ROW = 14;
 
 NPC       Player;
 TileMap   map;
@@ -40,6 +45,8 @@ NPC       lamp;
 Missions  missions;
 Spider    spider;
 float     invulnerable = 0.0f;
+Wind      wind;
+NPC       battery;
 
 static const unsigned FIREFLY_SEED = 2026;
 
@@ -77,6 +84,11 @@ void UpdateInsideGameLoop (float deltaTime, sf::Event event) {
            view.m_points += n;
            missions.delivered (n);
            continue;
+       }
+
+       if (other == BATTERY_ID) {
+           ++view.m_lives;
+           battery.active = false;
        }
 
        //  dano
@@ -121,6 +133,13 @@ int main () {
     collisionManager.add (&lamp);
     view.registerNPC (&lamp);
 
+    battery.sprite ("pilha.png");
+    battery.id = BATTERY_ID;
+    battery.body.position = Vector2D (BATTERY_COL, BATTERY_ROW);
+    battery.collision.halfExtents = Vector2D (COLLISION_HALF_EXTENT, COLLISION_HALF_EXTENT);
+    collisionManager.add (&battery);
+    view.registerNPC (&battery);
+
     if (!spider.init (map, SPIDER_COL, SPIDER_ROW)) {
         std::cerr << "Erro: tile da aranha invalido" << std::endl;
         return 1;
@@ -135,7 +154,7 @@ int main () {
 
     view.registerNPC (&Player);
 
-    if (!fireflies.init (map, {{3, 4}, {12, 4}, {LAMP_COL, LAMP_ROW}}, FIREFLY_SEED)) {
+    if (!fireflies.init (map, {{3, 4}, {12, 4}, {LAMP_COL, LAMP_ROW}, {BATTERY_COL, BATTERY_ROW}}, FIREFLY_SEED)) {
         std::cerr << "Erro: nao ha tiles livres suficientes para os vagalumes" << std::endl;
         return 1;
     }

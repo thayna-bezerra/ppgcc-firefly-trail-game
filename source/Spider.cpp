@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <string>
 
 // --------------------------------------------------
@@ -69,8 +70,9 @@ void Spider::shoot(const Vector2D& playerPos)
     if (delta.length() <= EPSILON)
         return;
 
-    for (NPC& b : bullets)
+    for (std::size_t k = 0; k < bullets.size(); ++k)
     {
+        NPC& b = bullets[k];
         if (b.active)
             continue;
 
@@ -87,8 +89,9 @@ void Spider::shoot(const Vector2D& playerPos)
 // --------------------------------------------------
 void Spider::moveBullets(float deltaTime)
 {
-    for (NPC& b : bullets)
+    for (std::size_t k = 0; k < bullets.size(); ++k)
     {
+        NPC& b = bullets[k];
         if (!b.active)
             continue;
 
