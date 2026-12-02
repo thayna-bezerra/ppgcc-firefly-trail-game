@@ -7,7 +7,6 @@
 
 
 
-#include <cmath>
 #include <iostream>
 
 #include "Global.hpp"
@@ -49,7 +48,6 @@ Wind      wind;
 NPC       battery;
 
 static const unsigned FIREFLY_SEED = 2026;
-
 //--------------------------------------------------------------
 
 void UpdateInsideGameLoop (float deltaTime, sf::Event event) {
@@ -169,7 +167,8 @@ int main () {
 
     if (!view.init (1024, 768))
         return 1;
-    view.setInitialCenter (3, 4);    
+    view.setInitialCenter (3, 4);
+    Player.body.position = Vector2D (3, 4);    
 
     view.run ();
 

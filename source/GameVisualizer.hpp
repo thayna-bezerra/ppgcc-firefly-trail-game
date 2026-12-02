@@ -2,10 +2,12 @@
 
 #include "NPC.hpp"
 #include "TileMap.hpp"
+#include "Vector2D.hpp"
 
 #include <SFML/Graphics.hpp>
 #include <cstdint>
 #include <string>
+#include <utility>
 #include <vector>
 
 /**
@@ -30,6 +32,9 @@
 class GameVisualizer {
 public:
 
+    static constexpr float PLAYER_SPEED = 4.0f;
+    static constexpr float PLAYER_HALF  = 0.4f;
+
     float m_centerX{0.0f}, m_centerY{0.0f};
 
     int m_lives{3};
@@ -37,6 +42,8 @@ public:
     std::string m_missionLine;
 
     [[nodiscard]] std::string scoreboardText() const;
+
+    std::vector<std::pair<int, int>> m_highlightTiles;
 
     using UpdateFunction = void (*)(float deltaTime, sf::Event event);
     UpdateFunction m_updateFunction{nullptr};
@@ -52,6 +59,7 @@ public:
     /// Initial centre, in TileMap coordinates. If the cell is a wall or outside
     /// the map, the centre is left unchanged.
     void setInitialCenter(int col, int row);
+    void moveCenter(const Vector2D& direction, float deltaTime);
 
     void setBackgroundColor(std::uint8_t r, std::uint8_t g, std::uint8_t b);
     void setWallColor(std::uint8_t r, std::uint8_t g, std::uint8_t b);
@@ -72,10 +80,9 @@ private:
     sf::Color m_backgroundColor{sf::Color::White};
     sf::Color m_wallColor{139, 69, 19};
 
-    int m_centerCol{0};
-    int m_centerRow{0};
-
     void handleEvent(const sf::Event& event);
-    void tryMoveCenter(int deltaCol, int deltaRow);
+    [[nodiscard]] Vector2D arrowDirection() const;
+    [[nodiscard]] bool hitsWall(float x, float y) const;
+    void tryMoveCenter(float deltaX, float deltaY);
     void render();
 };

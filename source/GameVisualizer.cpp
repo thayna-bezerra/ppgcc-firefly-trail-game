@@ -2,6 +2,8 @@
 
 #include "Global.hpp"
 
+#include <algorithm>
+#include <cmath>
 #include <iostream>
 #include <stdexcept>
 
@@ -80,8 +82,6 @@ void GameVisualizer::setInitialCenter(int col, int row)
     if (m_tileMap->isWall(col, row))
         return;
 
-    m_centerCol = col;
-    m_centerRow = row;
     m_centerX = static_cast<float>(col);
     m_centerY = static_cast<float>(row);
 }
@@ -112,50 +112,58 @@ void GameVisualizer::handleEvent(const sf::Event& event)
     if (event.type != sf::Event::KeyPressed)
         return;
 
-    switch (event.key.code)
-    {
-        case sf::Keyboard::Left:
-            tryMoveCenter(-1, 0);
-            break;
-
-        case sf::Keyboard::Right:
-            tryMoveCenter(1, 0);
-            break;
-
-        case sf::Keyboard::Up:
-            tryMoveCenter(0, -1);
-            break;
-
-        case sf::Keyboard::Down:
-            tryMoveCenter(0, 1);
-            break;
-
-        case sf::Keyboard::Escape:
-            m_window.close();
-            break;
-
-        default:
-            break;
-    }
+    if (event.key.code == sf::Keyboard::Escape)
+        m_window.close();
 }
 
-void GameVisualizer::tryMoveCenter(int deltaCol, int deltaRow)
+Vector2D GameVisualizer::arrowDirection() const
 {
-    const int newCol = m_centerCol + deltaCol;
-    const int newRow = m_centerRow + deltaRow;
+    Vector2D direction(0.0f, 0.0f);
+    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Left))  direction.x -= 1.0f;
+    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Right)) direction.x += 1.0f;
+    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Up))    direction.y -= 1.0f;
+    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Down))  direction.y += 1.0f;
+    return direction;
+}
 
-    if (newCol < 0 || newRow < 0 ||
-        newCol >= m_tileMap->width() ||
-        newRow >= m_tileMap->height())
+// --------------------------------------------------
+bool GameVisualizer::hitsWall(float x, float y) const
+{
+    for (int sx = -1; sx <= 1; sx += 2)
+    {
+        for (int sy = -1; sy <= 1; sy += 2)
+        {
+            const int col = static_cast<int>(std::floor(x + sx * PLAYER_HALF + 0.5f));
+            const int row = static_cast<int>(std::floor(y + sy * PLAYER_HALF + 0.5f));
+            if (m_tileMap->isWall(col, row))
+                return true;
+        }
+    }
+    return false;
+}
+
+// --------------------------------------------------
+void GameVisualizer::tryMoveCenter(float deltaX, float deltaY)
+{
+    const float newX = m_centerX + deltaX;
+    const float newY = m_centerY + deltaY;
+
+    if (hitsWall(newX, newY))
         return;
 
-    if (m_tileMap->isWall(newCol, newRow))
+    m_centerX = newX;
+    m_centerY = newY;
+}
+
+// --------------------------------------------------
+void GameVisualizer::moveCenter(const Vector2D& direction, float deltaTime)
+{
+    if (deltaTime <= 0.0f || direction.length() <= EPSILON)
         return;
 
-    m_centerCol = newCol;
-    m_centerRow = newRow;
-    m_centerX = static_cast<float>(newCol);
-    m_centerY = static_cast<float>(newRow);
+    const Vector2D step = direction.normalized() * (PLAYER_SPEED * std::min(deltaTime, 0.05f));
+    tryMoveCenter(step.x, 0.0f);
+    tryMoveCenter(0.0f, step.y);
 }
 
 void GameVisualizer::render()
@@ -176,6 +184,16 @@ void GameVisualizer::render()
                 m_window.draw(tile);
             }
         }
+    }
+
+    // desenho visual vento
+    sf::RectangleShape highlight(sf::Vector2f(TILE_SIZE, TILE_SIZE));
+    highlight.setFillColor(sf::Color(90, 150, 255, 80));
+    for (const auto& t : m_highlightTiles)
+    {
+        highlight.setPosition(static_cast<float>(t.first) * TILE_SIZE,
+                              static_cast<float>(t.second) * TILE_SIZE);
+        m_window.draw(highlight);
     }
 
     for (NPC* npc : m_npc)
@@ -218,11 +236,11 @@ void GameVisualizer::run()
         if (!m_window.isOpen())
             break;
 
+        const float deltaTime = clock.restart().asSeconds();
+        moveCenter(arrowDirection(), deltaTime);
+
         if (m_updateFunction != nullptr)
-        {
-            const float deltaTime = clock.restart().asSeconds();
             m_updateFunction(deltaTime, event);
-        }
 
         render();
     }
