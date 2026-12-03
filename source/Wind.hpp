@@ -9,7 +9,8 @@
 class Wind {
 public:
     static constexpr float RADIUS       = 4.0f;
-    static constexpr float BULLET_ACCEL = 2.5f;
+    static constexpr float ACCEL        = 6.0f;
+    static constexpr float FRICTION     = 6.0f;
 
     void init(int col, int row);
 

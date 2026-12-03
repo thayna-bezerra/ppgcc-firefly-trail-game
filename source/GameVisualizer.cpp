@@ -166,6 +166,14 @@ void GameVisualizer::moveCenter(const Vector2D& direction, float deltaTime)
     tryMoveCenter(0.0f, step.y);
 }
 
+// --------------------------------------------------
+// empurrao de fora - vento
+void GameVisualizer::pushCenter(const Vector2D& displacement)
+{
+    tryMoveCenter(displacement.x, 0.0f);
+    tryMoveCenter(0.0f, displacement.y);
+}
+
 void GameVisualizer::render()
 {
     m_window.clear(m_backgroundColor);

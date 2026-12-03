@@ -59,7 +59,9 @@ public:
     /// Initial centre, in TileMap coordinates. If the cell is a wall or outside
     /// the map, the centre is left unchanged.
     void setInitialCenter(int col, int row);
+   
     void moveCenter(const Vector2D& direction, float deltaTime);
+    void pushCenter(const Vector2D& displacement);
 
     void setBackgroundColor(std::uint8_t r, std::uint8_t g, std::uint8_t b);
     void setWallColor(std::uint8_t r, std::uint8_t g, std::uint8_t b);

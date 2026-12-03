@@ -7,6 +7,7 @@
 
 
 
+#include <algorithm>
 #include <iostream>
 
 #include "Global.hpp"
@@ -65,6 +66,21 @@ void UpdateInsideGameLoop (float deltaTime, sf::Event event) {
 
    Player.body.position.x = view.m_centerX;
    Player.body.position.y = view.m_centerY;
+
+   // vento-> forca resultante = vento (para a aranha) + atrito massa 1, entao forca = aceleracao
+   if (deltaTime > 0.0f) {
+       Vector2D pull (0.0f, 0.0f);
+       if (wind.contains (Player.body.position))
+           pull = wind.direction (Player.body.position) * Wind::ACCEL;
+       Player.body.acceleration = pull - Player.body.velocity * Wind::FRICTION;
+
+       const Vector2D before = Player.body.position;
+       Player.body.integrate (std::min (deltaTime, 0.05f));
+       view.pushCenter (Player.body.position - before);
+
+       Player.body.position.x = view.m_centerX;
+       Player.body.position.y = view.m_centerY;
+   }
 
    fireflies.update (deltaTime, Player.body.position);
    spider.update (deltaTime, Player.body.position);
@@ -149,6 +165,9 @@ int main () {
         collisionManager.add (&b);
         view.registerNPC (&b);
     }
+
+    wind.init (SPIDER_COL, SPIDER_ROW);
+    view.m_highlightTiles = wind.tiles (map);
 
     view.registerNPC (&Player);
 
