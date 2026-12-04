@@ -16,10 +16,6 @@ sf::Color tint(FireflyColor color)
 }
 
 // --------------------------------------------------
-Vector2D tileToWorld(const Vector2D& tile)
-{
-    return Vector2D((tile.x + 0.5f) * TILE_SIZE, (tile.y + 0.5f) * TILE_SIZE);
-}
 Vector2D worldToTile(const Vector2D& world)
 {
     return Vector2D(world.x / TILE_SIZE - 0.5f, world.y / TILE_SIZE - 0.5f);
@@ -55,9 +51,8 @@ bool Fireflies::init(const TileMap& map, const std::vector<std::pair<int, int>>&
             bool far = true;
             for (const auto& a : avoid)
             {
-                const float dx = static_cast<float>(col - a.first);
-                const float dy = static_cast<float>(row - a.second);
-                if (std::sqrt(dx * dx + dy * dy) < AVOID_RADIUS)
+                const Vector2D delta(static_cast<float>(col - a.first), static_cast<float>(row - a.second));
+                if (delta.length() < AVOID_RADIUS)
                     far = false;
             }
 
@@ -188,8 +183,8 @@ void Fireflies::think(std::size_t i)
             from = f.path[f.next];
 
         const std::vector<Vector2D> world = m_pathFind->findPath(
-            tileToWorld(from),
-            tileToWorld(Vector2D(static_cast<float>(goalCol), static_cast<float>(goalRow))));
+            m_map->toWorld(static_cast<int>(std::round(from.x)), static_cast<int>(std::round(from.y))),
+            m_map->toWorld(goalCol, goalRow));
 
 
         std::vector<Vector2D> path;

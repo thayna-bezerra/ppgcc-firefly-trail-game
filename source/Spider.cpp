@@ -7,11 +7,10 @@
 #include <string>
 
 // --------------------------------------------------
-// cerebro- se esta no alcance e recarregada, atira, senao se no alcance mas recarregando, mira, senao fica parado
+// cerebro- se esta no alcance e recarregada, atira, senao fica parado
 Spider::Spider()
     : m_brain(Selector(
           Sequence(Condition("PlayerInRange"), Condition("ReloadReady"), Action("Shoot")),
-          Sequence(Condition("PlayerInRange"), Action("Aim")),
           Action("Stay")))
 {
 }
