@@ -121,6 +121,8 @@ void UpdateInsideGameLoop (float deltaTime, sf::Event event) {
            fireflies.capture (static_cast<std::size_t> (index));
    }
 
+   Player.m_sprite.setColor (sf::Color (255, 255, 255, invulnerable > 0.0f ? 100 : 255));
+
    view.m_missionLine = missions.text (fireflies.followerCount ());
 }
 
