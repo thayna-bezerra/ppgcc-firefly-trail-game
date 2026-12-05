@@ -35,6 +35,9 @@ static const float INVULNERABLE_TIME = 1.0f;
 static const EntityId BATTERY_ID = 103;
 static const int BATTERY_COL = 20;
 static const int BATTERY_ROW = 14;
+static const EntityId BATTERY2_ID = 104;
+static const int BATTERY2_COL = 11;
+static const int BATTERY2_ROW = 2;
 
 NPC       Player;
 TileMap   map;
@@ -47,6 +50,7 @@ Spider    spider;
 float     invulnerable = 0.0f;
 Wind      wind;
 NPC       battery;
+NPC       battery2;
 
 static const unsigned FIREFLY_SEED = 2026;
 //--------------------------------------------------------------
@@ -100,9 +104,10 @@ void UpdateInsideGameLoop (float deltaTime, sf::Event event) {
            continue;
        }
 
-       if (other == BATTERY_ID) {
+       if (other == BATTERY_ID || other == BATTERY2_ID) {
            ++view.m_lives;
-           battery.active = false;
+           collisionManager.find (other)->active = false;
+           continue;
        }
 
        //  dano
@@ -155,6 +160,13 @@ int main () {
     battery.collision.halfExtents = Vector2D (COLLISION_HALF_EXTENT, COLLISION_HALF_EXTENT);
     collisionManager.add (&battery);
     view.registerNPC (&battery);
+
+    battery2.sprite ("pilha.png");
+    battery2.id = BATTERY2_ID;
+    battery2.body.position = Vector2D (BATTERY2_COL, BATTERY2_ROW);
+    battery2.collision.halfExtents = Vector2D (COLLISION_HALF_EXTENT, COLLISION_HALF_EXTENT);
+    collisionManager.add (&battery2);
+    view.registerNPC (&battery2);
 
     if (!spider.init (map, SPIDER_COL, SPIDER_ROW)) {
         std::cerr << "Erro: tile da aranha invalido" << std::endl;

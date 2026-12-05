@@ -10,7 +10,7 @@
 class Spider {
 public:
     static constexpr float RANGE        = 7.0f;
-    static constexpr float RELOAD_TIME  = 2.0f;
+    static constexpr float RELOAD_TIME  = 3.0f;
     static constexpr float BULLET_SPEED = 5.0f;
     static constexpr float BULLET_HALF  = 0.2f;
     static constexpr int   BULLETS      = 6;

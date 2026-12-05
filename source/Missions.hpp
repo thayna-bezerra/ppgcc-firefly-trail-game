@@ -15,7 +15,6 @@ struct Mission {
 class Missions {
 public:
     Missions();
-    explicit Missions(std::vector<Mission> list);
 
     bool finished() const;
     bool canCapture(FireflyColor color, int queued) const;

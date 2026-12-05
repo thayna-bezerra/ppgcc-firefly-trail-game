@@ -1,19 +1,12 @@
 #include "Missions.hpp"
 
-#include <utility>
-
 // --------------------------------------------------
 // as metas somam 5 verdes e 5 azuis (todos os vagalumes)
 Missions::Missions()
-    : m_list{{FireflyColor::Green, 3, 0},
+    : m_list{{FireflyColor::Green, 2, 0},
              {FireflyColor::Blue, 3, 0},
-             {FireflyColor::Green, 2, 0},
+             {FireflyColor::Green, 3, 0},
              {FireflyColor::Blue, 2, 0}}
-{
-}
-
-Missions::Missions(std::vector<Mission> list)
-    : m_list(std::move(list))
 {
 }
 
