@@ -38,21 +38,21 @@ bool GameVisualizer::init(unsigned widthPixels, unsigned heightPixels)
     if (widthPixels == 0 || heightPixels == 0)
         return false;
 
-    if (!m_font.loadFromFile("DejaVuSans.ttf"))
+    if (!m_font.loadFromFile("PatrickHand-Regular.ttf"))
     {
-        std::cerr << "Erro: nao foi possivel carregar a fonte DejaVuSans.ttf" << std::endl;
+        std::cerr << "Erro: nao foi possivel carregar a fonte PatrickHand-Regular.ttf" << std::endl;
         return false;
     }
 
     m_scoreText.setFont(m_font);
-    m_scoreText.setCharacterSize(28);
+    m_scoreText.setCharacterSize(32);
     m_scoreText.setFillColor(sf::Color::White);
     m_scoreText.setOutlineColor(sf::Color::Black);
     m_scoreText.setOutlineThickness(2.0f);
     m_scoreText.setPosition(20.0f, 14.0f);
 
     m_missionText.setFont(m_font);
-    m_missionText.setCharacterSize(22);
+    m_missionText.setCharacterSize(26);
     m_missionText.setFillColor(sf::Color::White);
     m_missionText.setOutlineColor(sf::Color::Black);
     m_missionText.setOutlineThickness(2.0f);

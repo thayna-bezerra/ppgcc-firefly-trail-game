@@ -22,12 +22,16 @@
  * The position of a NPC is given by body.position in tile coordinates, 
  *   and a NPC has the same size of a tile.
  *
- * Navigation is tile-based: an arrow-key press attempts to move the centre
- * of the view by one tile.  The move is accepted only when the destination
- * cell is EMPTY_TILE, so the centre of the view is never placed on a wall.
- * 
- * The class updates variables m_centerX and m_centerY with the coordinates
- *  of the centre of the view, in tile units.
+ * The camera is fixed: the view has the size of the whole map, so the SFML
+ * scales it down to fit inside the window.
+ *
+ * Navigation is continuous: while an arrow key is held down, the player moves
+ * at PLAYER_SPEED tiles per second.  A move is accepted only when the four
+ * corners of the player's box (half side PLAYER_HALF) stay off wall tiles.
+ * The x and y axes are tried separately, so the player slides along walls.
+ *
+ * The variables m_centerX and m_centerY hold the position of the player (the
+ *  centre of its box, not of the view), in tile units.
  */
 class GameVisualizer {
 public:
@@ -56,8 +60,8 @@ public:
 
     bool init(unsigned widthPixels, unsigned heightPixels);
 
-    /// Initial centre, in TileMap coordinates. If the cell is a wall or outside
-    /// the map, the centre is left unchanged.
+    /// Initial player position, in TileMap coordinates. If the cell is a wall or
+    /// outside the map, the position is left unchanged.
     void setInitialCenter(int col, int row);
    
     void moveCenter(const Vector2D& direction, float deltaTime);
